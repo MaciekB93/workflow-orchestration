@@ -13,7 +13,7 @@ volumes:
 
 
 services:
-  # PostgreSQL for NY Taxi data
+
   pgdatabase:
     image: postgres:18
 
@@ -29,7 +29,6 @@ services:
       - ny_taxi_postgres_data:/var/lib/postgresql
 
 
-  # pgAdmin
   pgadmin:
     image: dpage/pgadmin4
 
@@ -45,7 +44,6 @@ services:
         condition: service_started
 
 
-  # PostgreSQL used internally by Kestra
   kestra_postgres:
     image: postgres:18
 
@@ -69,31 +67,21 @@ services:
       start_period: 10s
 
 
-  # Kestra
   kestra:
     image: kestra/kestra:v1.1
     pull_policy: always
 
-    # Development only
     user: "root"
 
     command: server standalone
 
     volumes:
-      # Kestra persistent storage
       - kestra_data:/app/storage
-
-      # Docker socket
       - /var/run/docker.sock:/var/run/docker.sock
-
-      # Kestra temporary working directory
       - kestra_tmp:/tmp/kestra-wd
-
-      # Google Cloud service account key
       - ./secrets/kestra-sandbox-504813-03b738faac31.json:/app/secrets/gcp-key.json:ro
 
     environment:
-      # Google Cloud credentials
       GOOGLE_APPLICATION_CREDENTIALS: /app/secrets/gcp-key.json
 
       KESTRA_CONFIGURATION: |
@@ -108,7 +96,7 @@ services:
           server:
             basicAuth:
               username: "admin@kestra.io"
-              password: Admin1234!
+              password: "Admin1234!"
 
           repository:
             type: postgres
@@ -126,6 +114,12 @@ services:
               path: /tmp/kestra-wd/tmp
 
           url: http://localhost:8080/
+
+          ai:
+            type: gemini
+            gemini:
+              model-name: gemini-2.5-flash
+              api-key: "${GEMINI_API_KEY}"
 
     ports:
       - "8080:8080"
